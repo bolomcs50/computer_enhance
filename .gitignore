@@ -1,2 +1,7 @@
 **/__pycache__/**
+**/node_modules/**
 *.pdf
+*.js.*
+*.js
+*.d.ts*
+pairs.json
