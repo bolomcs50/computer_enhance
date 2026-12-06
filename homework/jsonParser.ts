@@ -1,11 +1,19 @@
 import { assert } from "node:console";
 import { readFile } from "node:fs/promises";
 
+const DEBUG = process.env.DEBUG;
+
+function debug(...args: unknown[]): void {
+    if (DEBUG) {
+        console.log("[parser]", ...args);
+    }
+}
+
 let i = 0;
 let text = "";
 
 const parseString = (): string => {
-    console.log("Parse string from ", text.slice(i))
+    debug("Parse string from ", text.slice(i))
     let name = "";
     while (text[i] != "\"") i += 1;
     i += 1
@@ -14,12 +22,12 @@ const parseString = (): string => {
         i += 1;
     }
     i += 1;
-    console.log("Parsed", name)
+    debug("Parsed", name)
     return name
 }
 
 const parseNumber = (): number => {
-    console.log("Parse number from ", text.slice(i))
+    debug("Parse number from ", text.slice(i))
     let token: string = "";
     while (!" \n,}]".includes(text[i]!)) {
         token += text[i];
@@ -29,7 +37,7 @@ const parseNumber = (): number => {
 }
 
 const parseMap = () => {
-    console.log("Parse map from ", text.slice(i))
+    debug("Parse map from ", text.slice(i))
     let pairs = [];
     do {
         const name = parseString()
@@ -41,27 +49,27 @@ const parseMap = () => {
 }
 
 const parseArray = () => {
-    console.log("Parse array from:", text.slice(i))
+    debug("Parse array from:", text.slice(i))
     let arr = "";
     let increment = 0;
-    while (text[i+increment] != "[") increment += 1;
+    while (text[i + increment] != "[") increment += 1;
     increment += 1;
-    const first = i+increment;
+    const first = i + increment;
     let open = 1;
-    while (text[i+increment] != "]" || open > 1) {
-        arr += text[i+increment];
-        if (text[i+increment] == "[") open += 1
-        else if (text[i+increment] == "]") open -= 1
+    while (text[i + increment] != "]" || open > 1) {
+        arr += text[i + increment];
+        if (text[i + increment] == "[") open += 1
+        else if (text[i + increment] == "]") open -= 1
         increment += 1;
     }
-    const last = i+increment;
-    console.log("Parsed", arr)
+    const last = i + increment;
+    debug("Parsed", arr)
     let values = [];
     i = first;
     do {
         values.push(parseValue())
         i += 1
-    } while (i<last)
+    } while (i < last)
     return values
 
 }
@@ -75,21 +83,18 @@ const parseValue = (): any => {
     } else if (text[i] == "[") {
         return parseArray();
     } else if (text[i] == ",") {
-        i +=1;
+        i += 1;
         return parseValue();
     } else {
         // Yeah IDC about bools, nulls etc.
-        console.log("Unknown char:", text.slice(i))
+        console.warn("Unknown char:", text.slice(i))
     }
 }
 
-const parse = async (file: string) => {
+export const parse = async (file: string) => {
     text = (await readFile(file, "utf8")).replaceAll("\n", "").replaceAll(" ", "") // This deletes all whitespaces and \n, not cool
     assert(text[0] == "{");
     const content = parseValue();
-    console.log(content)
-    return;
+    debug(content)
+    return content;
 }
-
-
-await parse("pairsTest.json")
