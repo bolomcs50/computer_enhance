@@ -50,20 +50,20 @@ const parseMap = () => {
 
 const parseArray = () => {
     debug("Parse array from:", text.slice(i))
-    let arr = "";
+    // let arr = "";
     let increment = 0;
     while (text[i + increment] != "[") increment += 1;
     increment += 1;
     const first = i + increment;
     let open = 1;
     while (text[i + increment] != "]" || open > 1) {
-        arr += text[i + increment];
+        // arr += text[i + increment];
         if (text[i + increment] == "[") open += 1
         else if (text[i + increment] == "]") open -= 1
         increment += 1;
     }
     const last = i + increment;
-    debug("Parsed", arr)
+    // debug("Parsed", arr)
     let values = [];
     i = first;
     do {
