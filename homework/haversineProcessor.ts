@@ -26,8 +26,8 @@ const avg = acc / data.pairs.length;
 
 console.log("\"For\" method - avg distance:", avg)
 
-// const avg2 = data.pairs
-// .map((pair: Pair) => ReferenceHaversine(pair.x0, pair.y0, pair.x1, pair.y1))
-// .reduce((acc: number, current: number) => acc + current, 0)
+const avg2 = data.pairs
+    .map((pair: Pair) => ReferenceHaversine(pair.x0, pair.y0, pair.x1, pair.y1))
+    .reduce((acc: number, current: number) => acc + current, 0) / data.pairs.length
 
-// console.log("Accumulator method - avg distance:", avg2)
+console.log("Accumulator method - avg distance:", avg2)
