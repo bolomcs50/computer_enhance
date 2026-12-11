@@ -4,6 +4,7 @@
 #include <time.h>
 
 typedef uint64_t u64;
+typedef uint32_t u32;
 
 // Linux OS/CPU reads from Listing 70
 static u64 _GetOSTimerFreq(){
@@ -28,6 +29,32 @@ inline u64 _ReadCPUTimer(void)
 	// on which ones are available on your platform.
 	
 	return __rdtsc();
+}
+
+static u64 _EstimateCPUFreq(u64 milliseconds = 1000)
+{
+	u64 OSFreq = _GetOSTimerFreq();
+
+	u64 CPUStart = _ReadCPUTimer();
+	u64 OSStart = _ReadOSTimer();
+	u64 OSEnd = 0;
+	u64 OSElapsed = 0;
+	u64 OSWaitTime = OSFreq * milliseconds / 1000;
+	while(OSElapsed < OSWaitTime)
+	{
+		OSEnd = _ReadOSTimer();
+		OSElapsed = OSEnd - OSStart;
+	}
+	
+	u64 CPUEnd = _ReadCPUTimer();
+	u64 CPUElapsed = CPUEnd - CPUStart;
+	u64 CPUFreq = 0;
+	if(OSElapsed)
+	{
+		CPUFreq = OSFreq * CPUElapsed / OSElapsed;
+	}
+	
+  return CPUFreq;
 }
 
 napi_value GetOSTimerFreq(napi_env env, napi_callback_info info) {
@@ -57,6 +84,31 @@ napi_value ReadCPUTimer(napi_env env, napi_callback_info info) {
   return result;
 }
 
+napi_value EstimateCPUFreq(napi_env env, napi_callback_info info) {
+    size_t argc = 1; // Capacity of argv
+    napi_value argv[1];
+
+    if (napi_get_cb_info(env, info, &argc, argv, nullptr, nullptr) != napi_ok) {
+        napi_throw_error(env, nullptr, "Cannot read arguments");
+        return nullptr;
+    }
+
+    u32 value;
+
+    if (argc < 1 ||
+         napi_get_value_uint32(env, argv[0], &value) != napi_ok) {
+        napi_throw_type_error(env, nullptr, "Expected a bigint");
+        return nullptr;
+    }
+
+    napi_value result;
+    if (napi_create_bigint_uint64(env, _EstimateCPUFreq(value), &result) != napi_ok) {
+      napi_throw_error(env, nullptr, "Cannot create result");
+      return nullptr;
+    }
+    return result;
+}
+
 napi_value Answer(napi_env env, napi_callback_info info) {
   napi_value result;
   napi_status status = napi_create_int32(env, 42, &result);
@@ -78,7 +130,10 @@ napi_value Init(napi_env env, napi_value exports) {
       {"readOSTimer", nullptr, ReadOSTimer, nullptr, nullptr, nullptr,
        napi_default, nullptr},
       {"readCPUTimer", nullptr, ReadCPUTimer, nullptr, nullptr, nullptr,
-       napi_default, nullptr}};
+       napi_default, nullptr},
+      {"estimateCPUFreq", nullptr, EstimateCPUFreq, nullptr, nullptr, nullptr,
+       napi_default, nullptr}
+      };
 
   size_t count = sizeof(properties) / sizeof(properties[0]);
 

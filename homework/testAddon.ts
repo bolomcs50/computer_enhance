@@ -10,6 +10,7 @@ const addon = require("../build/Release/perfAddon.node") as {
     getOSTimerFreq(): number;
     readOSTimer(): number;
     readCPUTimer(): number;
+    estimateCPUFreq(millis: number): number;
 };
 
 const timeReadCPUTimerNTimes = (n: number) => {
@@ -22,8 +23,11 @@ const timeReadCPUTimerNTimes = (n: number) => {
     return end - start;
 }
 
-const readBatchSize = 100_000;
+const readBatchSize: number = 100_000;
 for (let i = 0; i < 20; i += 1){
-    console.log(`Batch of ${readBatchSize} took ${timeReadCPUTimerNTimes(readBatchSize)} invariant cycles`);
+    const cycles = timeReadCPUTimerNTimes(readBatchSize)
+    console.log(`Batch of ${readBatchSize} took ${cycles} invariant cycles. Average iCycles per read: ${Number(cycles)/readBatchSize}`);
+    console.log(`Estimate CPU frequency (IPS) ${addon.estimateCPUFreq(100)}`)
 }
+
 
