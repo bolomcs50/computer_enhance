@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { read } from "node:fs";
 import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
@@ -11,6 +12,18 @@ const addon = require("../build/Release/perfAddon.node") as {
     readCPUTimer(): number;
 };
 
-console.log(`OS Freq: ${addon.getOSTimerFreq()}`);
-console.log(`OS Timer: ${addon.readOSTimer()}`);
-console.log(`CPU Timer: ${addon.readCPUTimer()}`);
+const timeReadCPUTimerNTimes = (n: number) => {
+    const start = addon.readCPUTimer()
+    for (let i = 0; i < n; i += 1) {
+        addon.readCPUTimer();
+    }
+    const end = addon.readCPUTimer();
+
+    return end - start;
+}
+
+const readBatchSize = 100_000;
+for (let i = 0; i < 20; i += 1){
+    console.log(`Batch of ${readBatchSize} took ${timeReadCPUTimerNTimes(readBatchSize)} invariant cycles`);
+}
+
