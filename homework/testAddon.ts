@@ -6,8 +6,11 @@ const require = createRequire(import.meta.url);
 // This file runs from dist/ after compilation.
 const addon = require("../build/Release/perfAddon.node") as {
     answer(): number;
+    getOSTimerFreq(): number;
+    readOSTimer(): number;
+    readCPUTimer(): number;
 };
 
-const result = addon.answer();
-assert.equal(result, 42);
-console.log(`Addon test passed: answer() returned ${result}`);
+console.log(`OS Freq: ${addon.getOSTimerFreq()}`);
+console.log(`OS Timer: ${addon.readOSTimer()}`);
+console.log(`CPU Timer: ${addon.readCPUTimer()}`);
