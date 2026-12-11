@@ -1,5 +1,3 @@
-import assert from "node:assert/strict";
-import { read } from "node:fs";
 import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
