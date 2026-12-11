@@ -37,10 +37,13 @@ static u64 ReadOSTimer(void)
 
 #include <x86intrin.h>
 #include <sys/time.h>
+#include <time.h>
 
 static u64 GetOSTimerFreq(void)
 {
-	return 1000000;
+	timespec res;
+	clock_getres(CLOCK_REALTIME, &res);
+	return res.tv_nsec * 1000000;
 }
 
 static u64 ReadOSTimer(void)

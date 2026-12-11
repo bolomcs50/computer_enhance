@@ -4,10 +4,12 @@
   "type": "module",
   "scripts": {
     "build": "tsc",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "build:addon": "node-gyp rebuild"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",
+    "node-gyp": "^12.4.0",
     "typescript": "^7.0.2"
   }
 }
