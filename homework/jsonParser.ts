@@ -1,5 +1,6 @@
 import { assert } from "node:console";
 import { readFile } from "node:fs/promises";
+import { time } from "./profiler.js";
 
 const DEBUG = process.env.DEBUG;
 
@@ -92,6 +93,7 @@ const parseValue = (): any => {
 }
 
 export const parse = async (file: string) => {
+    using t = time(parse.name);
     text = (await readFile(file, "utf8")).replaceAll("\n", "").replaceAll(" ", "") // This deletes all whitespaces and \n, not cool
     assert(text[0] == "{");
     const content = parseValue();

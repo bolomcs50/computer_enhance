@@ -9,9 +9,9 @@
     // Environment Settings
     // See also https://aka.ms/tsconfig/module
     "module": "NodeNext",
-    "target": "esnext",
+    "target": "es2022",
+    "lib": ["es2022", "esnext.disposable"],
     // For nodejs:
-    // "lib": ["esnext"],
     "types": ["node"],
     // and npm install -D @types/node
 
