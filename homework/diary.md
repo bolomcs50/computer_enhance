@@ -1,0 +1,2 @@
+I did a very rough timing of ReadCPUTimer by calling it in a loop many times and then just seeing by how much it increased on average.
+That includes the increment and the comparison for the loop, but it should be enough to compare TS (which averages around 70 clocks between consecutive calls) and C++ directly (around 45). IDK where the difference comes from technically, I suppose it's the combined effect of the node addon routing layer, node JS interpreter and possbly garbage collector calls.

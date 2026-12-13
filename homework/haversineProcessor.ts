@@ -1,4 +1,4 @@
-import { time, endTiming } from "./profiler.js";
+import { time, endTiming, startTiming } from "./profiler.js";
 import { ReferenceHaversine } from "./haversine.js";
 import { parse } from "./jsonParser.js"
 
@@ -36,13 +36,11 @@ const calcAvgReducer = (data: any): number => {
         .reduce((acc: number, current: number) => acc + current, 0) / data.pairs.length
 }
 
+startTiming();
 
 checkFile(process.argv[2]);
-
 const data = await parse(process.argv[2]!);
-
 const avg = calcAvgFor(data);
-
 const avg2 = calcAvgReducer(data)
 
 endTiming();
