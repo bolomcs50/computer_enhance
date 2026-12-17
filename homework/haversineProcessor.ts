@@ -25,6 +25,7 @@ const calcAvgFor = (data: any): number => {
     for (const pair of data.pairs) {
         acc += ReferenceHaversine(pair.x0, pair.y0, pair.x1, pair.y1);
     }
+    using t2 = time("div");
     return acc / data.pairs.length;
 }
 

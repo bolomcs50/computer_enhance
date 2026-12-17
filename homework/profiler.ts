@@ -10,39 +10,72 @@ const addon = require("../build/Debug/perfAddon.node") as {
     estimateCPUFreq(millis: number): bigint;
 };
 
+type ProfileAnchor = {
+    TSCElapsed: bigint;
+    TSCElapsedChildren: bigint;
+    hitCount: bigint;
+}
 
-const timings = new Map<string, bigint>();
-let CPUStartTime = 0n;
+type Profiler = {
+    startTSC: bigint;
+    endTSC: bigint;
+
+    anchors: Map<string, ProfileAnchor>;
+}
+
+// const timings = new Map<string, bigint>();
+let profiler: Profiler = { startTSC: 0n, endTSC: 0n, anchors: new Map<string, ProfileAnchor>() };
+let activeParent: string | undefined = undefined;
 
 export function time(name: string): Disposable {
+    const previousActiveParent = activeParent;
+    activeParent = name;
+
+    let existing = profiler.anchors.get(name) ?? { TSCElapsed: 0n, TSCElapsedChildren: 0n, hitCount: 0n };
+    profiler.anchors.set(name, {
+        TSCElapsed: existing.TSCElapsed,
+        TSCElapsedChildren: existing.TSCElapsedChildren,
+        hitCount: existing.hitCount + 1n
+    })
+
     const start = addon.readCPUTimer();
 
     return {
         [Symbol.dispose]() {
             const elapsed = addon.readCPUTimer() - start;
-            timings.set(name, (timings.get(name) ?? 0n) + elapsed);
+            const base  = profiler.anchors.get(name)!;
+            profiler.anchors.set(name, {
+                TSCElapsed: base.TSCElapsed + elapsed,
+                TSCElapsedChildren: base.TSCElapsedChildren,
+                hitCount: base.hitCount
+            })
+
+            if (previousActiveParent) {
+                console.log(`Parent ${previousActiveParent} ${name} ${elapsed}`);
+                const parent = profiler.anchors.get(previousActiveParent)!;
+                profiler.anchors.set(previousActiveParent, {
+                    TSCElapsed: parent.TSCElapsed + elapsed,
+                    TSCElapsedChildren: parent.TSCElapsedChildren + elapsed,
+                    hitCount: parent.hitCount
+                })
+            }
+            activeParent = previousActiveParent;
         },
     };
 }
 
-export const startTiming = () => { CPUStartTime = addon.readCPUTimer(); }
+export const startTiming = () => { profiler.startTSC = addon.readCPUTimer(); }
 
 export const endTiming = () => {
-    const totalTicks = addon.readCPUTimer() - CPUStartTime;
-    if (!CPUStartTime) {
+    profiler.endTSC = addon.readCPUTimer()
+    if (!profiler.startTSC) {
         console.error("Error: Timer not started");
         return;
     }
+    const totalTicks = profiler.endTSC - profiler.startTSC;
     const estimatedCPUFreq = addon.estimateCPUFreq(1000);
-    console.log(`Total time: ${1000n*totalTicks/estimatedCPUFreq} ms, at ${estimatedCPUFreq} Hz`)
-    let nameWidth = 0;
-    let ticksWidth = 0;
-    for (const [name, ticks] of timings) {
-        nameWidth = Math.max(nameWidth, name.length);
-        ticksWidth = Math.max(ticksWidth, ticks.toString().length);
-    }
-    for (const [block, ticks] of timings) {
-        const percentage = totalTicks === 0n ? 0 : Number(1000n * ticks / totalTicks) / 10;
-        console.log(`${block.padEnd(nameWidth)}  ${ticks.toString().padStart(ticksWidth)}  (${percentage.toFixed(1).padStart(5)}%)`);
+    console.log(`Total time: ${1000n * totalTicks / estimatedCPUFreq} ms, at ${estimatedCPUFreq} Hz`)
+    for (const [key, anchor] of profiler.anchors) {
+        console.log(`${key} (${anchor.hitCount}):\t\t${anchor.TSCElapsed} cycles (${Number(100n*anchor.TSCElapsed/totalTicks).toFixed(1)}%), ${anchor.TSCElapsedChildren} in children`);
     }
 }
