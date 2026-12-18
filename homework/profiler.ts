@@ -83,6 +83,6 @@ export const endTiming = () => {
     const estimatedCPUFreq = addon.estimateCPUFreq(1000);
     console.log(`Total time: ${1000n * totalTicks / estimatedCPUFreq} ms, at ${estimatedCPUFreq} Hz`)
     for (const [key, anchor] of profiler.anchors) {
-        console.log(`${"  ".repeat(anchor.depth)}${key} (${anchor.hitCount}):\t\t${anchor.TSCElapsed} cycles (${Number(100n * anchor.TSCElapsed / totalTicks).toFixed(1)}%), ${anchor.TSCElapsedChildren} in children`);
+        console.log(`${"  ".repeat(anchor.depth)}${key} (${anchor.hitCount}):\t\t${anchor.TSCElapsed} cycles (${(100 * Number(anchor.TSCElapsed) / Number(totalTicks)).toFixed(1)}%), ${anchor.TSCElapsedChildren} in children`);
     }
 }
