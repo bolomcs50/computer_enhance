@@ -60,7 +60,7 @@ export function time(name: string): Disposable {
                 const parent = profiler.anchors.get(previousActiveParent)!;
                 profiler.anchors.set(previousActiveParent, {
                     ...parent,
-                    TSCElapsedChildren: parent.TSCElapsedChildren + base.TSCElapsed + elapsed,
+                    TSCElapsedChildren: parent.TSCElapsedChildren + elapsed,
                 })
                 runningDepth -= 1;
             }

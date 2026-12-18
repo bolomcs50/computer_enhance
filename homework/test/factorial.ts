@@ -17,7 +17,7 @@ const print = (n: number, f: number) => {
 
 const main = (n: number) => {
     using t = time(main.name);
-
+    
     print(num, factorial(num));
 }
 
@@ -27,6 +27,7 @@ if (!num) {
     console.error("Usage: node dist/factorial.js <number>");
     process.exit(1);
 }
+
 startTiming();
 main(num);
 endTiming();
