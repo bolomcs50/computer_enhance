@@ -10,16 +10,15 @@ const factorial = (n: number): number => {
 }
 
 const print = (n: number, f: number) => {
-    using timeChecks = time(print.name);
+    using t = time(print.name);
 
     console.log(`Factorial of ${n} is ${f}`);
 }
 
 const main = (n: number) => {
-    using timeChecks = time(main.name);
+    using t = time(main.name);
 
-    const f = factorial(num);
-    print(num, f);
+    print(num, factorial(num));
 }
 
 
