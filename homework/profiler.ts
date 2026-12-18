@@ -14,6 +14,7 @@ type ProfileAnchor = {
     TSCElapsed: bigint;
     TSCElapsedChildren: bigint;
     hitCount: bigint;
+    depth: number;
 }
 
 type Profiler = {
@@ -26,17 +27,20 @@ type Profiler = {
 // const timings = new Map<string, bigint>();
 let profiler: Profiler = { startTSC: 0n, endTSC: 0n, anchors: new Map<string, ProfileAnchor>() };
 let activeParent: string | undefined = undefined;
+let runningDepth: number = 0;
 
 export function time(name: string): Disposable {
     let disposed = false;
+    if (activeParent) runningDepth +=1;
     const previousActiveParent = activeParent;
     activeParent = name;
 
-    let existing = profiler.anchors.get(name) ?? { TSCElapsed: 0n, TSCElapsedChildren: 0n, hitCount: 0n };
+    let existing = profiler.anchors.get(name) ?? { TSCElapsed: 0n, TSCElapsedChildren: 0n, hitCount: 0n, depth: runningDepth };
     profiler.anchors.set(name, {
         TSCElapsed: existing.TSCElapsed,
         TSCElapsedChildren: existing.TSCElapsedChildren,
-        hitCount: existing.hitCount + 1n
+        hitCount: existing.hitCount + 1n,
+        depth: existing.depth
     })
 
     const start = addon.readCPUTimer();
@@ -48,18 +52,17 @@ export function time(name: string): Disposable {
             disposed = true;
             const base = profiler.anchors.get(name)!;
             profiler.anchors.set(name, {
+                ...base,
                 TSCElapsed: base.TSCElapsed + elapsed,
-                TSCElapsedChildren: base.TSCElapsedChildren,
-                hitCount: base.hitCount
             })
 
             if (previousActiveParent) {
                 const parent = profiler.anchors.get(previousActiveParent)!;
                 profiler.anchors.set(previousActiveParent, {
-                    TSCElapsed: parent.TSCElapsed + elapsed,
-                    TSCElapsedChildren: parent.TSCElapsedChildren + elapsed,
-                    hitCount: parent.hitCount
+                    ...parent,
+                    TSCElapsedChildren: parent.TSCElapsedChildren + base.TSCElapsed + elapsed,
                 })
+                runningDepth -= 1;
             }
             activeParent = previousActiveParent;
         },
@@ -79,6 +82,6 @@ export const endTiming = () => {
     const estimatedCPUFreq = addon.estimateCPUFreq(1000);
     console.log(`Total time: ${1000n * totalTicks / estimatedCPUFreq} ms, at ${estimatedCPUFreq} Hz`)
     for (const [key, anchor] of profiler.anchors) {
-        console.log(`${key} (${anchor.hitCount}):\t\t${anchor.TSCElapsed} cycles (${Number(100n * anchor.TSCElapsed / totalTicks).toFixed(1)}%), ${anchor.TSCElapsedChildren} in children`);
+        console.log(`${"  ".repeat(anchor.depth)}${key} (${anchor.hitCount}):\t\t${anchor.TSCElapsed} cycles (${Number(100n * anchor.TSCElapsed / totalTicks).toFixed(1)}%), ${anchor.TSCElapsedChildren} in children`);
     }
 }
