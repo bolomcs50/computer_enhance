@@ -83,10 +83,18 @@ export const endTiming = () => {
     const estimatedCPUFreq = addon.estimateCPUFreq(1000);
     console.log(`Total time: ${1000n * totalTicks / estimatedCPUFreq} ms, at ${estimatedCPUFreq} Hz`)
     let accountedTicks = 0n;
+    const rows = [];
     for (const [key, anchor] of profiler.anchors) {
-        console.log(`${"  ".repeat(anchor.depth)}${key} (${anchor.hitCount}):\t\t${anchor.TSCElapsed} cycles (${(100 * Number(anchor.TSCElapsed) / Number(totalTicks)).toFixed(1)}%), ${anchor.TSCElapsedChildren} in children`);
+        rows.push({
+            "Block name": "  ".repeat(anchor.depth) + key,
+            "Hits": Number(anchor.hitCount),
+            "Self cycles": Number(anchor.TSCElapsed),
+            "% Total": (100 * Number(anchor.TSCElapsed) / Number(totalTicks)).toFixed(2),
+            "Child cycles": Number(anchor.TSCElapsedChildren),
+        });
         accountedTicks += anchor.TSCElapsed;
     }
+    console.table(rows);
     const unaccountedTicks = totalTicks-accountedTicks;
     console.log(`Unaccounted ticks: ${unaccountedTicks} (${(100 * Number(unaccountedTicks)/Number(totalTicks)).toFixed(1)}%)`)
 }
