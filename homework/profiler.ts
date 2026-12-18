@@ -3,7 +3,7 @@ import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
 
 // This file runs from dist/ after compilation.
-const addon = require("../build/Debug/perfAddon.node") as {
+const addon = require("../build/Release/perfAddon.node") as {
     // getOSTimerFreq(): number;
     // readOSTimer(): number;
     readCPUTimer(): bigint;
@@ -28,6 +28,7 @@ let profiler: Profiler = { startTSC: 0n, endTSC: 0n, anchors: new Map<string, Pr
 let activeParent: string | undefined = undefined;
 
 export function time(name: string): Disposable {
+    let disposed = false;
     const previousActiveParent = activeParent;
     activeParent = name;
 
@@ -43,7 +44,9 @@ export function time(name: string): Disposable {
     return {
         [Symbol.dispose]() {
             const elapsed = addon.readCPUTimer() - start;
-            const base  = profiler.anchors.get(name)!;
+            if (disposed) return;
+            disposed = true;
+            const base = profiler.anchors.get(name)!;
             profiler.anchors.set(name, {
                 TSCElapsed: base.TSCElapsed + elapsed,
                 TSCElapsedChildren: base.TSCElapsedChildren,
@@ -51,7 +54,6 @@ export function time(name: string): Disposable {
             })
 
             if (previousActiveParent) {
-                console.log(`Parent ${previousActiveParent} ${name} ${elapsed}`);
                 const parent = profiler.anchors.get(previousActiveParent)!;
                 profiler.anchors.set(previousActiveParent, {
                     TSCElapsed: parent.TSCElapsed + elapsed,
@@ -68,6 +70,7 @@ export const startTiming = () => { profiler.startTSC = addon.readCPUTimer(); }
 
 export const endTiming = () => {
     profiler.endTSC = addon.readCPUTimer()
+    console.log();
     if (!profiler.startTSC) {
         console.error("Error: Timer not started");
         return;
@@ -76,6 +79,6 @@ export const endTiming = () => {
     const estimatedCPUFreq = addon.estimateCPUFreq(1000);
     console.log(`Total time: ${1000n * totalTicks / estimatedCPUFreq} ms, at ${estimatedCPUFreq} Hz`)
     for (const [key, anchor] of profiler.anchors) {
-        console.log(`${key} (${anchor.hitCount}):\t\t${anchor.TSCElapsed} cycles (${Number(100n*anchor.TSCElapsed/totalTicks).toFixed(1)}%), ${anchor.TSCElapsedChildren} in children`);
+        console.log(`${key} (${anchor.hitCount}):\t\t${anchor.TSCElapsed} cycles (${Number(100n * anchor.TSCElapsed / totalTicks).toFixed(1)}%), ${anchor.TSCElapsedChildren} in children`);
     }
 }
