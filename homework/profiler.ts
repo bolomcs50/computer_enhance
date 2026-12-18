@@ -82,7 +82,11 @@ export const endTiming = () => {
     const totalTicks = profiler.endTSC - profiler.startTSC;
     const estimatedCPUFreq = addon.estimateCPUFreq(1000);
     console.log(`Total time: ${1000n * totalTicks / estimatedCPUFreq} ms, at ${estimatedCPUFreq} Hz`)
+    let accountedTicks = 0n;
     for (const [key, anchor] of profiler.anchors) {
         console.log(`${"  ".repeat(anchor.depth)}${key} (${anchor.hitCount}):\t\t${anchor.TSCElapsed} cycles (${(100 * Number(anchor.TSCElapsed) / Number(totalTicks)).toFixed(1)}%), ${anchor.TSCElapsedChildren} in children`);
+        accountedTicks += anchor.TSCElapsed;
     }
+    const unaccountedTicks = totalTicks-accountedTicks;
+    console.log(`Unaccounted ticks: ${unaccountedTicks} (${(100 * Number(unaccountedTicks)/Number(totalTicks)).toFixed(1)}%)`)
 }
